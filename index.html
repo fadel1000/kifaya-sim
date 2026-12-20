@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>محاكاة: من المؤشر إلى الكفاية</title>
+<style>
+  :root {
+    --l0: #c0392b; --l1: #e67e22; --l2: #6aa84f; --l3: #2e7d32;
+    --comp: #e07b00; --main: #0f4f99; --sub: #1768c4;
+    --ink: #1f2933; --muted: #5f6b76; --line: #dde3ea; --bg: #f5f7fa; --wire: #b8c2cc;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Tahoma, "Segoe UI", Arial, sans-serif; color: var(--ink); background: #fff; font-size: 15px; line-height: 1.6; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 14px 16px 24px; }
+  h1 { font-size: 1.25rem; margin: 0 0 10px; }
+  h2 { font-size: 1.05rem; margin: 18px 0 8px; }
+  .muted { color: var(--muted); }
+  button { font: inherit; cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--sub); outline-offset: 2px; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 4px; border-bottom: 2px solid var(--line); margin-bottom: 14px; }
+  .tab { border: 0; background: none; padding: 8px 16px; font-weight: bold; color: var(--muted); border-bottom: 3px solid transparent; margin-bottom: -2px; }
+  .tab[aria-selected="true"] { color: var(--sub); border-bottom-color: var(--sub); }
+
+  /* Shared bits */
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; }
+  .sqs { display: inline-flex; gap: 3px; }
+  .sq { width: 28px; height: 28px; border: 0; border-radius: 5px; color: #fff; font-size: .68rem; font-weight: bold; padding: 0; display: inline-flex; align-items: center; justify-content: center; box-shadow: inset 0 -2px 0 rgba(0,0,0,.15); }
+  button.sq:hover { transform: translateY(-1px); box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+  .pill { display: inline-block; color: #fff; font-weight: bold; font-size: .74rem; border-radius: 999px; padding: 1px 9px; white-space: nowrap; }
+  .why { font-size: .74rem; color: var(--muted); }
+  .dim { display: inline-block; font-size: .7rem; color: var(--sub); background: #eaf2fc; border-radius: 4px; padding: 0 6px; }
+  .pm { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; flex: none; border: 1px solid var(--line); background: #fff; color: var(--main); border-radius: 6px; padding: 0; font-size: 1.05rem; font-weight: bold; line-height: 1; }
+  .pm:hover { border-color: var(--main); background: #eef4fb; }
+  .flash { animation: flash .7s ease; }
+  @keyframes flash { 40% { transform: scale(1.15); box-shadow: 0 0 0 5px rgba(23,104,196,.25); } }
+
+  /* ===== Page 1 ===== */
+  .hero { display: flex; flex-wrap: wrap; gap: 14px; align-items: stretch; background: linear-gradient(135deg, #eef4fb, #fdf3e6); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; margin-bottom: 14px; }
+  .hero-txt { flex: 1 1 360px; }
+  .hero h2 { margin: 0 0 6px; font-size: 1.15rem; color: var(--main); }
+  .hero p { margin: 0; }
+  .hero-tag { flex: 0 0 auto; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 2px; background: #fff; border: 2px solid var(--comp); border-radius: 12px; padding: 8px 18px; min-width: 150px; }
+  .hero-tag span { font-size: .75rem; color: var(--muted); }
+  .hero-tag strong { color: var(--comp); font-size: 1.05rem; }
+
+  .flow { list-style: none; padding: 0; margin: 0 0 16px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; }
+  .flow li { position: relative; background: #fff; border: 1px solid var(--line); border-top: 5px solid var(--k); border-radius: 10px; padding: 8px 10px; text-align: center; }
+  .flow b { display: block; color: var(--k); }
+  .flow span { font-size: .78rem; color: var(--muted); }
+  .flow li:not(:last-child)::after { content: "←"; position: absolute; inset-inline-end: -19px; top: 50%; transform: translateY(-50%); color: var(--wire); font-weight: bold; font-size: 1.1rem; }
+
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px 14px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(16,24,40,.05); }
+  .card > header { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--line); padding-bottom: 8px; margin-bottom: 10px; }
+  .card > header h2 { margin: 0; font-size: 1.02rem; }
+  .num { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--main); color: #fff; font-weight: bold; display: inline-flex; align-items: center; justify-content: center; font-size: .9rem; }
+  .lead { margin: 0 0 10px; font-size: .86rem; }
+  .note { font-size: .78rem; color: var(--muted); margin: 8px 0 0; }
+
+  /* Org chart (page 1) */
+  .oc { overflow-x: auto; padding: 6px 0 10px; }
+  .oc ul { display: flex; justify-content: center; padding: 18px 0 0; margin: 0; position: relative; }
+  .oc > ul { padding-top: 0; }
+  .oc li { list-style: none; text-align: center; position: relative; padding: 18px 3px 0; }
+  .oc li::before, .oc li::after { content: ""; position: absolute; top: 0; right: 50%; width: 50%; height: 18px; border-top: 2px solid var(--wire); }
+  .oc li::after { right: auto; left: 50%; border-left: 2px solid var(--wire); }
+  .oc li:only-child::before, .oc li:only-child::after { display: none; }
+  .oc li:only-child { padding-top: 0; }
+  .oc li:first-child::before, .oc li:last-child::after { border: 0; }
+  .oc li:last-child::before { border-right: 2px solid var(--wire); }
+  .oc ul ul::before { content: ""; position: absolute; top: 0; left: 50%; height: 18px; border-left: 2px solid var(--wire); }
+  .n { display: inline-block; direction: rtl; color: #fff; font-weight: bold; border-radius: 8px; padding: 5px 10px; font-size: .85rem; white-space: nowrap; }
+  .n.c { background: var(--comp); font-size: 1rem; padding: 7px 16px; }
+  .n.m { background: var(--main); }
+  .n.s { background: var(--sub); padding: 4px 8px; min-width: 34px; }
+  .n.i { background: var(--bg); color: var(--ink); border: 1px dashed var(--wire); font-weight: normal; padding: 6px 8px; }
+  .n.i small { display: block; font-size: .72rem; color: var(--muted); margin-top: 2px; }
+
+  /* Semester visual */
+  .sem { border: 1px solid var(--line); border-radius: 12px; background: var(--bg); padding: 12px 14px 14px; }
+  .sem-band { display: flex; align-items: center; gap: 8px; font-weight: bold; color: var(--main); margin-bottom: 8px; }
+  .sem-band::after { content: ""; flex: 1; border-top: 2px dashed var(--wire); }
+  .sits { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; position: relative; }
+  .sits::before { content: ""; position: absolute; top: 9px; right: 10%; left: 10%; border-top: 3px solid var(--main); opacity: .35; }
+  .sit { text-align: center; position: relative; }
+  .sit .pin { display: block; width: 18px; height: 18px; margin: 0 auto 6px; border-radius: 50%; background: #fff; border: 3px solid var(--main); position: relative; }
+  .sit .box { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 6px 4px 8px; }
+  .sit .box b { display: block; font-size: .8rem; }
+  .sit .box small { display: block; font-size: .68rem; color: var(--muted); margin-bottom: 4px; }
+  .sit .box .sq { width: 30px; height: 30px; }
+  .sit .lvl { display: block; font-size: .66rem; color: var(--muted); margin-top: 2px; }
+  .funnel { text-align: center; color: var(--wire); font-size: 1.4rem; line-height: 1; margin: 6px 0; }
+  .collect { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; background: #fff; border: 1px solid var(--line); border-inline-start: 5px solid var(--l3); border-radius: 10px; padding: 8px 12px; }
+  .collect .n.s { flex: none; }
+  .collect .stmt { font-size: .84rem; }
+
+  .ctext { background: #fff7ec; border: 1px solid #f3d3a8; border-inline-start: 5px solid var(--comp); border-radius: 8px; padding: 8px 12px; margin-bottom: 10px; font-size: .9rem; }
+  .ctext b { color: var(--comp); }
+  .mgrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .mcard { border: 1px solid var(--line); border-top: 4px solid var(--main); border-radius: 10px; padding: 8px 12px; background: #fbfcfe; }
+  .mcard h3 { margin: 0 0 4px; font-size: .88rem; color: var(--main); }
+  .mcard > p { margin: 0 0 8px; font-size: .84rem; }
+  .scard { display: flex; gap: 8px; align-items: flex-start; background: #fff; border: 1px solid var(--line); border-inline-start: 4px solid var(--sub); border-radius: 7px; padding: 6px 8px; margin-top: 6px; font-size: .82rem; }
+  .scard .n.s { flex: none; }
+  .scard .dim { display: block; width: fit-content; margin-bottom: 2px; }
+
+  .rules { display: grid; gap: 8px; }
+  .rule { display: grid; grid-template-columns: 140px 1fr; gap: 12px; align-items: center; border: 1px solid var(--line); border-inline-start: 6px solid var(--k); border-radius: 8px; padding: 8px 12px; }
+  .rule b { color: var(--k); }
+  .rule p { margin: 0; font-size: .88rem; }
+
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .tile { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: .86rem; font-weight: bold; }
+  .tile .sw { width: 22px; height: 22px; border-radius: 5px; flex: none; }
+
+  .parts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .part { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: #fbfcfe; }
+  .part h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: .9rem; color: var(--main); }
+  .part h3 i { font-style: normal; flex: none; width: 22px; height: 22px; border-radius: 6px; background: #eaf2fc; color: var(--main); display: inline-flex; align-items: center; justify-content: center; font-size: .8rem; }
+  .part p { margin: 6px 0 0; font-size: .84rem; }
+  .demo { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; background: #fff; border: 1px dashed var(--wire); border-radius: 8px; padding: 8px; }
+  .fake { font-size: .74rem; border: 1px solid var(--line); background: var(--bg); border-radius: 6px; padding: 2px 8px; }
+  .mini-main { display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-top: 4px solid var(--l2); border-radius: 8px; padding: 4px 8px; background: #fff; font-size: .8rem; font-weight: bold; color: var(--main); }
+  .mini-pop { background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,.12); padding: 4px 8px; font-size: .74rem; display: grid; gap: 2px; }
+  .mini-pop span { display: flex; align-items: center; gap: 5px; }
+  .mini-rec { border: 2px solid var(--comp); border-radius: 8px; padding: 4px 10px; font-size: .78rem; background: #fff; }
+  .cta { text-align: center; }
+  .go { background: var(--sub); color: #fff; border: 0; border-radius: 8px; font-weight: bold; font-size: 1rem; padding: 11px 26px; }
+
+  /* ===== Page 2 ===== */
+  .bar { position: sticky; top: 0; z-index: 5; background: #fff; border-bottom: 1px solid var(--line); padding: 8px 0; margin-bottom: 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; }
+  .tools { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  .tools button { font-size: .8rem; border: 1px solid var(--line); background: var(--bg); border-radius: 6px; padding: 3px 9px; }
+  .tools button:hover { border-color: var(--sub); }
+  .tools button.all { display: inline-flex; align-items: center; gap: 6px; background: #fff; color: var(--main); font-weight: bold; }
+  .tools button.all b { font-size: 1.05rem; line-height: 1; }
+  .keys { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: .78rem; margin-bottom: 12px; }
+  .keys span { display: inline-flex; align-items: center; gap: 5px; }
+  .keys .pill { font-size: .68rem; }
+
+  .chart { position: relative; }
+  .c-top { display: flex; justify-content: center; position: relative; padding-bottom: 22px; }
+  .c-top::after { content: ""; position: absolute; bottom: 0; left: 50%; height: 22px; border-left: 3px solid var(--wire); }
+  .cnode { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+  .cnode .head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+  .cnode .stmt { font-size: .78rem; line-height: 1.5; margin-top: 4px; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+  .comp-n { width: min(640px, 100%); border: 2px solid var(--comp); border-top-width: 6px; border-top-color: var(--c); text-align: center; }
+  .comp-n .head { justify-content: center; }
+  .comp-n .name { background: var(--comp); color: #fff; font-weight: bold; border-radius: 6px; padding: 1px 10px; }
+  .comp-n .stmt { -webkit-line-clamp: 2; }
+
+  .cols { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; position: relative; padding-top: 22px; }
+  .cols::before { content: ""; position: absolute; top: 0; right: 12.5%; left: 12.5%; border-top: 3px solid var(--wire); }
+  .col { position: relative; }
+  .col::before { content: ""; position: absolute; top: -22px; left: 50%; height: 22px; border-left: 4px solid var(--c); transform: translateX(-2px); }
+  .main-n { border-top: 5px solid var(--c); background: #fbfcfe; }
+  .main-n .name { color: var(--main); font-weight: bold; font-size: .9rem; }
+  .main-n .stmt { -webkit-line-clamp: 3; }
+  .main-n .mini { display: flex; gap: 3px; margin-top: 6px; }
+  .dot { min-width: 28px; height: 22px; border-radius: 4px; color: #fff; font-size: .66rem; font-weight: bold; display: inline-flex; align-items: center; justify-content: center; padding: 0 4px; }
+
+  .subs { list-style: none; margin: 0; padding: 0 0 0; padding-inline-start: 16px; position: relative; }
+  .subs[hidden] { display: none; }
+  .subs::before { content: ""; position: absolute; inset-inline-start: 6px; top: 0; bottom: 34px; border-inline-start: 2px solid var(--wire); }
+  .sub { position: relative; padding-top: 10px; }
+  .sub::before { content: ""; position: absolute; inset-inline-start: -10px; top: 32px; width: 10px; border-top: 3px solid var(--c); }
+  .sub-n { border-inline-start: 4px solid var(--c); padding: 6px 8px; }
+  .sub-n .code { background: var(--sub); color: #fff; font-weight: bold; font-size: .76rem; border-radius: 5px; padding: 0 6px; }
+  .sub-n .stmt { -webkit-line-clamp: 2; }
+  .sub-n .sqs { margin: 6px 0 4px; }
+  .sub-n .res { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; }
+
+  .pop { position: absolute; z-index: 20; background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.18); padding: 6px; min-width: 170px; }
+  .pop-title { font-size: .75rem; color: var(--muted); padding: 0 4px 4px; }
+  .opt { display: flex; width: 100%; align-items: center; gap: 8px; border: 0; background: none; border-radius: 5px; padding: 5px 6px; font-size: .85rem; text-align: start; }
+  .opt:hover, .opt:focus-visible { background: var(--bg); }
+  .opt[aria-current="true"] { font-weight: bold; }
+
+  .record { border: 2px solid var(--comp); border-radius: 10px; padding: 10px 14px; margin-top: 18px; }
+  .record h2 { margin: 0 0 4px; }
+  .record ul { margin: 0; padding-inline-start: 20px; }
+
+  @media (max-width: 860px) {
+    .cols { grid-template-columns: repeat(2, 1fr); row-gap: 26px; }
+    .cols::before { display: none; }
+    .c-top::after { display: none; }
+    .c-top { padding-bottom: 8px; }
+    .col::before { display: none; }
+  }
+  @media (max-width: 720px) {
+    .flow { grid-template-columns: repeat(2, 1fr); }
+    .flow li:nth-child(2)::after { display: none; }
+    .mgrid, .tiles, .parts { grid-template-columns: 1fr 1fr; }
+    .rule { grid-template-columns: 1fr; gap: 2px; }
+  }
+  @media (max-width: 520px) {
+    .cols, .mgrid, .parts { grid-template-columns: 1fr; }
+    .sits { gap: 4px; }
+    .sit .box small { display: none; }
+    .sit .box .sq { width: 24px; height: 24px; }
+  }
+  @media (max-width: 460px) {
+    .oc .n { font-size: .68rem; padding: 3px 5px; }
+    .oc .n.c { font-size: .85rem; padding: 5px 10px; }
+    .oc .n.s { min-width: 0; }
+    .oc li { padding-left: 1px; padding-right: 1px; }
+    .oc .lg { display: none; }
+    .oc li:has(> .n.s) > ul { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { .flash { animation: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>محاكاة: من المؤشر إلى الكفاية</h1>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="t-help" aria-controls="p-help" aria-selected="true">١. التعليمات</button>
+    <button class="tab" role="tab" id="t-sim" aria-controls="p-sim" aria-selected="false" tabindex="-1">٢. المحاكاة</button>
+  </div>
+
+  <!-- ===== Page 1: instructions ===== -->
+  <section id="p-help" role="tabpanel" aria-labelledby="t-help">
+    <div class="hero">
+      <div class="hero-txt">
+        <h2>كيف ينتقل الحكم من المؤشر إلى الكفاية؟</h2>
+        <p>كل <strong>كفاية</strong> ترتبط بنواتج <strong>أساسية</strong>، ولكل ناتج أساسي نواتج <strong>فرعية</strong>، ولكل ناتج فرعي <strong>مؤشرات</strong> من وضعيات مختلفة. والحكم يُبنى من الأسفل إلى الأعلى بقاعدة 50%.</p>
+      </div>
+      <div class="hero-tag"><span>المثال</span><strong>كفاية المواطنيّة</strong><span>الحلقة الأولى</span></div>
+    </div>
+
+    <ol class="flow" aria-label="طبقات الحكم من الأسفل إلى الأعلى">
+      <li style="--k:var(--muted)"><b>المؤشرات</b><span>5 لكل ناتج فرعي</span></li>
+      <li style="--k:var(--sub)"><b>النواتج الفرعية</b><span>2 لكل ناتج أساسي</span></li>
+      <li style="--k:var(--main)"><b>النواتج الأساسية</b><span>4 نواتج</span></li>
+      <li style="--k:var(--comp)"><b>الكفاية</b><span>الحكم النهائي</span></li>
+    </ol>
+
+    <section class="card">
+      <header><span class="num">1</span><h2>الترسيمة</h2></header>
+      <div class="oc" id="oc"></div>
+    </section>
+
+    <section class="card">
+      <header><span class="num">2</span><h2>من أين تأتي المؤشرات؟ مثال من الفصل الأول</h2></header>
+      <p class="lead">يمرّ المتعلّم خلال الفصل بوضعيات مختلفة. في كل وضعية يُقوَّم <strong>الناتج الفرعي نفسه</strong>، فتُعطي الوضعية <strong>مؤشراً</strong> بأحد المستويات الأربعة. وفي النهاية تُجمع المؤشرات ويُحكم على الناتج الفرعي بقاعدة 50%.</p>
+      <div class="sem">
+        <div class="sem-band">الفصل الأول</div>
+        <ol class="sits" id="sits"></ol>
+        <div class="funnel" aria-hidden="true">⬇</div>
+        <div class="collect" id="collect"></div>
+      </div>
+      <p class="note">مثال توضيحي: عدد الوضعيات ومستوياتها افتراضية.</p>
+    </section>
+
+    <section class="card">
+      <header><span class="num">3</span><h2>الكفاية ونواتجها</h2></header>
+      <div id="texts"></div>
+    </section>
+
+    <section class="card">
+      <header><span class="num">4</span><h2>قاعدة الحكم في كل طبقة</h2></header>
+      <p class="lead muted">يُقرأ الحكم من الأسفل إلى الأعلى: نتيجة كل طبقة تدخل في الطبقة التي فوقها.</p>
+      <div class="rules">
+        <div class="rule" style="--k:var(--comp)"><b>الكفاية</b><p><strong>مكتسبة</strong> إذا كانت 50% من نواتجها الأساسية مكتسبة.</p></div>
+        <div class="rule" style="--k:var(--main)"><b>الناتج الأساسي</b><p><strong>مكتسب</strong> إذا كانت 50% من نواتجه الفرعية مكتسبة.</p></div>
+        <div class="rule" style="--k:var(--sub)"><b>الناتج الفرعي</b><p><strong>مكتسب</strong> إذا بلغت 50% من مؤشراته «متحقّق جزئياً» أو «متحقّق كلياً».<br><strong>غير مكتسب</strong> إذا كانت 50% منها «غير متحقّق».<br>وإلا: <strong>في طور الاكتساب</strong>.</p></div>
+        <div class="rule" style="--k:var(--muted)"><b>المؤشرات</b><p>خمسة مؤشرات من خمس وضعيات، فبلوغ 50% يعني <strong>3 من 5 على الأقل</strong>.</p></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <header><span class="num">5</span><h2>ألوان المربعات: مستوى المؤشر</h2></header>
+      <div class="tiles" id="legend"></div>
+      <p class="note">على كل مربع رقم وضعيته: و1 = الوضعية 1، و2 = الوضعية 2، وهكذا.</p>
+    </section>
+
+    <section class="card">
+      <header><span class="num">6</span><h2>أقسام شاشة المحاكاة</h2></header>
+      <div class="parts" id="parts"></div>
+    </section>
+
+    <div class="cta"><button class="go" type="button" id="go">انتقل إلى المحاكاة ←</button></div>
+  </section>
+
+  <!-- ===== Page 2: simulation ===== -->
+  <section id="p-sim" role="tabpanel" aria-labelledby="t-sim" hidden>
+    <div class="bar">
+      <div class="tools">
+        <button type="button" data-preset="start">المثال الأول</button>
+        <button type="button" data-preset="edge">حالة على العتبة</button>
+        <button type="button" data-preset="all3">الكل متحقّق كلياً</button>
+        <button type="button" data-preset="all0">الكل غير متحقّق</button>
+        <button type="button" data-preset="rand">عشوائي</button>
+      </div>
+      <div class="tools"><button type="button" class="all" id="tog-all"></button></div>
+    </div>
+    <div class="keys" id="keys"></div>
+    <div class="chart" id="chart" aria-live="polite"></div>
+    <div class="record" aria-live="polite">
+      <h2>ما يُكتب في سجل المتعلم</h2>
+      <div id="record"></div>
+    </div>
+  </section>
+</div>
+<div class="pop" id="pop" role="dialog" aria-label="اختر مستوى المؤشر" hidden></div>
+
+<script>
+const LV = [
+  { t: "غير متحقّق", c: "var(--l0)" },
+  { t: "في طور التحقّق", c: "var(--l1)" },
+  { t: "متحقّق جزئياً", c: "var(--l2)" },
+  { t: "متحقّق كلياً", c: "var(--l3)" },
+];
+const N_SIT = 5;
+const LETTERS = ["أ", "ب", "ج", "د"];
+const COMP = {
+  name: "كفاية المواطنيّة",
+  t: "يلتزمُ ثقافة المواطنة حريصاً على القانون واحترامه، ونشر قيمه، بما في ذلك التغيير عبر القانون وتغيير القانون، منخرطاً في الشّأن العام والعمل الاجتماعيّ والتّطوع والمشاركة السّياسيّة، منتمياً إلى مجتمعه، ومؤمناً بالتنوع والعدالة والتّفاعل الثقافيّ، وإلى وطنه، ملتزماً بالدّفاع عنه، وإلى العالم، متعاطفاً مع قضايا الشّعوب.",
+};
+const MAINS = [
+  { t: "يعبّرُ عن اعتزازه بالانتماء إلى وطنه، مدافعاً عنه، ومتعاطفاً مع قضايا الشّعوب والعالم، ومتفاعلاً مع الهُويّات المتعدّدة.", subs: [
+    { d: "الاعتزاز بالانتماء الوطنيّ", t: "ينشد النشيد الوطنيّ اللبنانيّ بتهيّب وعنفوان." },
+    { d: "التعاطف مع قضايا الشعوب", t: "يتعرّف على ثقافات الشعوب من خلال ألعاب من حول العالم." },
+  ] },
+  { t: "يتمكّنُ من ثقافة القانون والدّولة، معرفةً بالقانون، والتزاماً بتطبيقه، وتقويماً لواقعه في المجتمع، واستخداماً له في عملية التّغيير، وحريصاً على المساواة أمام القانون.", subs: [
+    { d: "تمثّل ثقافة القانون", t: "يتعرّف الحقوق الطبيعيّة مبيّناً أهميتها في صون الكرامة الإنسانية للفرد." },
+    { d: "وضع القانون وتقييمه وتغييره", t: "يشارك في إنتاج شرعة الحياة المدرسيّة، رابطاً كل حق من الحقوق بالواجب المقابل له." },
+  ] },
+  { t: "يتقبّلُ الاختلاط الاجتماعيّ والتّنوّع الثّقافيّ، حريصاً على التفاعل بين الأفراد والمنظّمات والجماعات، ومتمسكاً بالعدالة الاجتماعيّة.", subs: [
+    { d: "تثمين التنوّع الثقافيّ", t: "يقترح حلولاً بسيطة لنزاع بين رفقائه." },
+    { d: "التفاعل بين الأفراد والمنظمات والجماعات", t: "يميّز أنواع «المجموعات» التي ينتمي إليها (عائلة، صف، نادٍ) كما مختلف الأدوار الاجتماعية التي يقوم بها في تفاعلات المجموعات." },
+  ] },
+  { t: "ينخرطُ في الشّأن العام، مشاركاً في الانضمام الطّوعيّ إلى المنظّمات وفي إنشائها، وفي خدمة المجتمع، وفي الحياة السياسيّة، متبنّياً حريّة الرأي وقيم الدّيمقراطيّة.", subs: [
+    { d: "الانخراط في الشأن العامّ", t: "يشارك في «يوم خدمة» مصغّر (تنظيف حديقة المدرسة)، لفهم «التطوع» كعمل جميل لمساعدة الآخرين." },
+    { d: "المشاركة السياسيّة وتبنّي حريّة الرأي وقيم الديمقراطيّة", t: "يميّز القيم الديمقراطيّة الأساسيّة (الحريّة، العدالة، المساواة، تكافؤ الفرص، فصل السلطات) راصداً تبدّياتها العملية في الإطار المدرسيّ." },
+  ] },
+];
+const PRESETS = {
+  start: [
+    [[3, 2, 2, 3, 1], [2, 1, 2, 0, 2]],
+    [[2, 3, 1, 2, 1], [0, 1, 0, 2, 0]],
+    [[1, 2, 1, 0, 1], [0, 0, 1, 2, 0]],
+    [[2, 1, 3, 2, 0], [1, 1, 2, 0, 2]],
+  ],
+  edge: [
+    [[2, 1, 2, 1, 2], [3, 1, 1, 2, 1]],
+    [[2, 2, 1, 0, 0], [1, 0, 1, 2, 0]],
+    [[0, 1, 0, 2, 0], [1, 2, 1, 2, 2]],
+    [[1, 1, 2, 0, 1], [0, 0, 1, 2, 1]],
+  ],
+};
+const SEM_EXAMPLE = [2, 1, 3, 0, 2];
+const LABEL = { acq: "مكتسب", sup: "مكتسب مع دعم", prog: "في طور الاكتساب", not: "غير مكتسب" };
+const LABEL_F = { acq: "مكتسبة", sup: "مكتسبة مع دعم", prog: "في طور الاكتساب", not: "غير مكتسبة" };
+const COL = { acq: "var(--l3)", sup: "var(--l2)", prog: "var(--l1)", not: "var(--l0)" };
+
+const clone = x => JSON.parse(JSON.stringify(x));
+const pct = (a, n) => Math.round((a / n) * 100) + "%";
+const esc = s => s.replace(/"/g, "&quot;");
+let data = clone(PRESETS.start);
+let collapsed = data.map(() => false);
+let prev = {};
+
+function judgeSub(lv) {
+  const n = lv.length, acq = lv.filter(v => v >= 2).length, non = lv.filter(v => v === 0).length;
+  if (acq * 2 >= n) return { s: "acq", why: `${acq} من ${n} «متحقّق جزئياً» أو «كلياً» (${pct(acq, n)})` };
+  if (non * 2 >= n) return { s: "not", why: `${non} من ${n} «غير متحقّق» (${pct(non, n)})` };
+  return { s: "prog", why: `${acq} من ${n} «متحقّق» و${non} «غير متحقّق»: لا تبلغ أيٌّ منهما 50%` };
+}
+function judgeUp(results, unit) {
+  const n = results.length, a = results.filter(r => r.s === "acq" || r.s === "sup").length;
+  const why = `${a} من ${n} ${unit} مكتسبة (${pct(a, n)})`;
+  if (a * 2 >= n) return { s: a < n ? "sup" : "acq", why };
+  return { s: "not", why: why + "، أقل من 50%" };
+}
+function compute() {
+  const mains = data.map(subs => { const sr = subs.map(judgeSub); return { sr, r: judgeUp(sr, "نواتج فرعية") }; });
+  return { mains, comp: judgeUp(mains.map(m => m.r), "نواتج أساسية") };
+}
+function pill(id, r, fem) {
+  const changed = id && prev[id] !== undefined && prev[id] !== r.s;
+  if (id) prev[id] = r.s;
+  return `<span class="pill ${changed ? "flash" : ""}" style="background:${COL[r.s]}">${(fem ? LABEL_F : LABEL)[r.s]}</span>`;
+}
+function square(v, k, id) {
+  const label = `الوضعية ${k + 1}: ${LV[v].t}`;
+  return id
+    ? `<button type="button" class="sq" id="${id}" data-v="${v}" data-k="${k}" style="background:${LV[v].c}" title="${label}" aria-label="${label}. انقر للتغيير" aria-haspopup="dialog">و${k + 1}</button>`
+    : `<span class="sq" style="background:${LV[v].c}" title="${label}">و${k + 1}</span>`;
+}
+const squares = lv => `<span class="sqs">${lv.map((v, k) => square(v, k)).join("")}</span>`;
+
+/* ===== Page 1 ===== */
+function buildHelp() {
+  const subLi = (i, j) => {
+    const inner = i === 0 && j === 0
+      ? `<ul><li><span class="n i">${squares(SEM_EXAMPLE)}<small>5 مؤشرات من 5 وضعيات</small></span></li></ul>` : "";
+    return `<li><span class="n s">${i + 1}-${LETTERS[j]}</span>${inner}</li>`;
+  };
+  const mainLi = i => `<li><span class="n m"><span class="lg">ناتج </span>أساسي ${i + 1}</span><ul>${[...MAINS[i].subs.keys()].reverse().map(j => subLi(i, j)).join("")}</ul></li>`;
+  document.getElementById("oc").innerHTML =
+    `<ul dir="ltr"><li><span class="n c">${COMP.name}</span><ul>${[...MAINS.keys()].reverse().map(mainLi).join("")}</ul></li></ul>`;
+
+  document.getElementById("sits").innerHTML = SEM_EXAMPLE.map((v, k) =>
+    `<li class="sit"><span class="pin"></span><div class="box"><b>الوضعية ${k + 1}</b><small>تقويم الناتج 1-أ</small>${square(v, k)}<span class="lvl">${LV[v].t}</span></div></li>`).join("");
+  const r = judgeSub(SEM_EXAMPLE);
+  document.getElementById("collect").innerHTML =
+    `<span class="n s">1-أ</span><span class="stmt">${MAINS[0].subs[0].t}</span>${squares(SEM_EXAMPLE)}<span>←</span>${pill("", r)}<span class="why">${r.why}</span>`;
+
+  document.getElementById("texts").innerHTML =
+    `<div class="ctext"><b>${COMP.name}:</b> ${COMP.t}</div><div class="mgrid">` +
+    MAINS.map((m, i) => `<article class="mcard"><h3>الناتج الأساسي ${i + 1}</h3><p>${m.t}</p>` +
+      m.subs.map((x, j) => `<div class="scard"><span class="n s">${i + 1}-${LETTERS[j]}</span><div><span class="dim">${x.d}</span>${x.t}</div></div>`).join("") +
+      `</article>`).join("") + `</div>`;
+
+  document.getElementById("legend").innerHTML = LV.map(l => `<div class="tile"><i class="sw" style="background:${l.c}"></i>${l.t}</div>`).join("");
+
+  const part = (n, title, demo, text) => `<article class="part"><h3><i>${n}</i>${title}</h3><div class="demo">${demo}</div><p>${text}</p></article>`;
+  document.getElementById("parts").innerHTML = [
+    part("أ", "شريط الأمثلة",
+      ["المثال الأول", "حالة على العتبة", "الكل متحقّق كلياً", "الكل غير متحقّق", "عشوائي"].map(t => `<span class="fake">${t}</span>`).join(""),
+      "يملأ كل المؤشرات دفعةً واحدة. «حالة على العتبة» تضع الكفاية عند 50% تماماً."),
+    part("ب", "زر الطيّ والفتح",
+      `<span class="fake"><b>+</b> افتح الكل</span><span class="fake"><b>−</b> اطوِ الكل</span><span class="pm" aria-hidden="true">+</span><span class="pm" aria-hidden="true">−</span>`,
+      "زر واحد أعلى الشاشة يطوي كل النواتج الفرعية أو يفتحها، وعلى رأس كل ناتج أساسي زر بالإشارة نفسها: <b>+</b> للفتح و<b>−</b> للطيّ."),
+    part("ج", "الشجرة",
+      `<span class="n c" style="font-size:.78rem;padding:3px 10px">الكفاية</span><span>⬇</span><span class="mini-main"><span class="pm" aria-hidden="true">−</span>الناتج الأساسي 1</span><span>⬇</span><span class="n s">1-أ</span><span class="n s">1-ب</span>`,
+      "الكفاية في الأعلى، وتحتها النواتج الأساسية الأربعة على رؤوس أعمدة، وتحت كل ناتج أساسي نواتجه الفرعية. وعند الطيّ تظهر تحت الناتج الأساسي مربعات صغيرة بأحكام نواتجه الفرعية."),
+    part("د", "مربعات المؤشرات",
+      `${squares([3, 2, 1, 0, 2])}<span>←</span><span class="mini-pop">${LV.map(l => `<span><i class="sw" style="background:${l.c}"></i>${l.t}</span>`).join("")}</span>`,
+      "لكل ناتج فرعي خمسة مربعات، واحد لكل وضعية. انقر المربع واختر مستوى المؤشر من القائمة."),
+    part("هـ", "ألوان الأحكام والخطوط",
+      ["acq", "sup", "prog", "not"].map(s => pill("", { s })).join(""),
+      "بجانب كل ناتج حكمه وسببه. ولون الخط الواصل بين كل ناتج وما فوقه هو لون حكمه. «مكتسب مع دعم»: مكتسب، وبعض نواتجه غير مكتسبة فتحتاج إلى دعم."),
+    part("و", "سجل المتعلم",
+      `<span class="mini-rec">الكفاية: <b>مكتسبة</b> · الدعم: الناتج الفرعي 2-ب…</span>`,
+      "في أسفل الشاشة: الحكم على الكفاية وقائمة النواتج التي تحتاج إلى دعم، ويتحدّث مع كل تغيير."),
+  ].join("");
+}
+
+/* ===== Page 2 ===== */
+function render() {
+  const { mains, comp } = compute();
+  let h = `<div class="c-top"><div class="cnode comp-n" style="--c:${COL[comp.s]}"><div class="head"><span class="name">${COMP.name}</span>${pill("comp", comp, true)}<span class="why">${comp.why}</span></div><div class="stmt" title="${esc(COMP.t)}">${COMP.t}</div></div></div><div class="cols">`;
+  mains.forEach((m, i) => {
+    const open = !collapsed[i];
+    const mini = open ? "" : `<div class="mini">${m.sr.map((r, j) => `<span class="dot" style="background:${COL[r.s]}" title="${i + 1}-${LETTERS[j]}: ${LABEL[r.s]}">${i + 1}-${LETTERS[j]}</span>`).join("")}</div>`;
+    h += `<div class="col" style="--c:${COL[m.r.s]}">
+      <div class="cnode main-n"><div class="head">
+        <button class="pm" type="button" data-tog="${i}" aria-expanded="${open}" aria-controls="g${i}" aria-label="${open ? "اطوِ" : "افتح"} النواتج الفرعية للناتج الأساسي ${i + 1}">${open ? "−" : "+"}</button>
+        <span class="name">الناتج الأساسي ${i + 1}</span>${pill("m" + i, m.r)}</div>
+        <div class="why">${m.r.why}</div>
+        <div class="stmt" title="${esc(MAINS[i].t)}">${MAINS[i].t}</div>${mini}</div>
+      <ul class="subs" id="g${i}" ${open ? "" : "hidden"}>`;
+    data[i].forEach((lv, j) => {
+      const r = m.sr[j], s = MAINS[i].subs[j];
+      h += `<li class="sub" style="--c:${COL[r.s]}"><div class="cnode sub-n">
+        <div class="head"><span class="code">${i + 1}-${LETTERS[j]}</span><span class="dim">${s.d}</span></div>
+        <div class="stmt" title="${esc(s.t)}">${s.t}</div>
+        <span class="sqs">${lv.map((v, k) => square(v, k, `q${i}-${j}-${k}`)).join("")}</span>
+        <div class="res">${pill(`s${i}-${j}`, r)}<span class="why">${r.why}</span></div></div></li>`;
+    });
+    h += `</ul></div>`;
+  });
+  document.getElementById("chart").innerHTML = h + "</div>";
+
+  const allClosed = collapsed.every(Boolean);
+  const ta = document.getElementById("tog-all");
+  ta.innerHTML = allClosed ? "<b>+</b> افتح الكل" : "<b>−</b> اطوِ الكل";
+  ta.setAttribute("aria-label", allClosed ? "افتح كل النواتج الفرعية" : "اطوِ كل النواتج الفرعية");
+
+  const support = [];
+  mains.forEach((m, i) => {
+    if (m.r.s === "not") support.push(`الناتج الأساسي ${i + 1}`);
+    m.sr.forEach((r, j) => { if (r.s !== "acq") support.push(`الناتج الفرعي ${i + 1}-${LETTERS[j]} (${LABEL[r.s]})`); });
+  });
+  document.getElementById("record").innerHTML = `<ul>
+    <li>الكفاية: <strong>${LABEL_F[comp.s === "sup" ? "acq" : comp.s]}</strong>.</li>
+    <li>الدعم: ${support.length ? support.join("، ") : "لا حاجة إلى دعم"}.</li></ul>`;
+}
+document.getElementById("keys").innerHTML =
+  `<span><b>المؤشر:</b></span>` + LV.map(l => `<span><i class="sw" style="background:${l.c}"></i>${l.t}</span>`).join("") +
+  `<span><b>الحكم:</b></span>` + ["acq", "sup", "prog", "not"].map(s => `<span class="pill" style="background:${COL[s]}">${LABEL[s]}</span>`).join("");
+
+/* Level picker */
+const pop = document.getElementById("pop");
+let target = null;
+function openPop(btn) {
+  target = btn;
+  const k = +btn.dataset.k, v = +btn.dataset.v;
+  pop.innerHTML = `<div class="pop-title">الوضعية ${k + 1}</div>` +
+    LV.map((l, x) => `<button type="button" class="opt" data-v="${x}" aria-current="${x === v}"><i class="sw" style="background:${l.c}"></i>${l.t}</button>`).join("");
+  pop.hidden = false;
+  const r = btn.getBoundingClientRect();
+  pop.style.top = (r.bottom + window.scrollY + 6) + "px";
+  const left = r.left + window.scrollX + r.width / 2 - pop.offsetWidth / 2;
+  pop.style.left = Math.max(8, Math.min(left, document.documentElement.clientWidth - pop.offsetWidth - 8)) + "px";
+  pop.querySelector(`[data-v="${v}"]`).focus();
+}
+function closePop(refocus) {
+  if (pop.hidden) return;
+  pop.hidden = true;
+  if (refocus && target) document.getElementById(target.id)?.focus();
+}
+pop.addEventListener("click", e => {
+  const o = e.target.closest(".opt");
+  if (!o || !target) return;
+  const [i, j, k] = target.id.slice(1).split("-").map(Number);
+  data[i][j][k] = +o.dataset.v;
+  const id = target.id;
+  pop.hidden = true;
+  render();
+  document.getElementById(id).focus();
+});
+pop.addEventListener("keydown", e => {
+  const opts = [...pop.querySelectorAll(".opt")], at = opts.indexOf(document.activeElement);
+  if (e.key === "ArrowDown") { e.preventDefault(); opts[(at + 1) % opts.length].focus(); }
+  if (e.key === "ArrowUp") { e.preventDefault(); opts[(at + opts.length - 1) % opts.length].focus(); }
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape") closePop(true); });
+document.addEventListener("click", e => { if (!pop.hidden && !pop.contains(e.target) && !e.target.closest(".sq")) closePop(false); });
+
+document.getElementById("chart").addEventListener("click", e => {
+  const sq = e.target.closest("button.sq");
+  if (sq) { e.stopPropagation(); openPop(sq); return; }
+  const t = e.target.closest("[data-tog]");
+  if (t) {
+    const i = +t.dataset.tog;
+    collapsed[i] = !collapsed[i];
+    render();
+    document.querySelector(`[data-tog="${i}"]`).focus();
+  }
+});
+document.getElementById("tog-all").addEventListener("click", () => {
+  const close = !collapsed.every(Boolean);
+  collapsed = collapsed.map(() => close);
+  render();
+});
+document.querySelectorAll("[data-preset]").forEach(b => b.addEventListener("click", () => {
+  const p = b.dataset.preset;
+  data = PRESETS[p] ? clone(PRESETS[p])
+    : data.map(s => s.map(lv => lv.map(() => p === "all3" ? 3 : p === "all0" ? 0 : Math.floor(Math.random() * 4))));
+  render();
+}));
+
+/* Tabs */
+const tabs = [...document.querySelectorAll(".tab")];
+function show(tab) {
+  tabs.forEach(t => {
+    const on = t === tab;
+    t.setAttribute("aria-selected", on);
+    t.tabIndex = on ? 0 : -1;
+    document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
+  });
+  closePop(false);
+  window.scrollTo(0, 0);
+}
+tabs.forEach(t => t.addEventListener("click", () => show(t)));
+document.querySelector(".tabs").addEventListener("keydown", e => {
+  if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+  const at = tabs.indexOf(document.activeElement), next = tabs[(at + 1) % tabs.length];
+  show(next); next.focus();
+});
+document.getElementById("go").addEventListener("click", () => { show(tabs[1]); tabs[1].focus(); });
+
+buildHelp();
+render();
+</script>
+</body>
+</html>
